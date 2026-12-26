@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820"><link rel="manifest" href="manifest.webmanifest">
+<title>Cut Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#1b2934;--muted:#a9bac6;--accent:#b7e36b;--line:#314451}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7f8;font:16px -apple-system,BlinkMacSystemFont,sans-serif;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}
+header{padding:22px 2px 14px}h1{margin:0;font-size:28px}small,.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:10px 0}.big{font-size:28px;font-weight:750}.bar{height:9px;background:#344652;border-radius:9px;overflow:hidden;margin-top:9px}.bar span{display:block;height:100%;background:var(--accent);width:0}label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}input,select,button{font:inherit;border-radius:10px;padding:12px;border:1px solid var(--line);background:#101a22;color:#fff;width:100%}button{background:var(--accent);color:#14200d;font-weight:700;border:0;margin-top:10px}.row{display:flex;gap:8px}.row>*{flex:1}h2{font-size:18px;margin:4px 0 10px}.entry{border-top:1px solid var(--line);padding:9px 0;display:flex;justify-content:space-between;gap:10px}.tabs{display:flex;gap:8px;margin:8px 0}.tabs button{margin:0;background:#263744;color:#fff}.tabs button.active{background:var(--accent);color:#14200d}.hidden{display:none}.note{font-size:12px;color:var(--muted);line-height:1.45}
+</style>
+</head>
+<body>
+<header><small>4-WEEK WINTER CUT</small><h1>Cut Tracker</h1><div class="muted">Track food, protein and weight without guessing.</div></header>
+<div class="tabs"><button class="active" onclick="show('today',this)">Today</button><button onclick="show('weight',this)">Weight</button><button onclick="show('settings',this)">Targets</button></div>
+<section id="today">
+<div class="grid">
+<div class="card"><small>Calories eaten</small><div class="big" id="cal">0</div><div class="muted" id="calleft">2,250 left</div><div class="bar"><span id="calbar"></span></div></div>
+<div class="card"><small>Protein eaten</small><div class="big" id="pro">0g</div><div class="muted" id="proleft">170g left</div><div class="bar"><span id="probar"></span></div></div>
+</div>
+<div class="card"><h2>Add food</h2>
+<label>Food / meal</label><input id="food" placeholder="e.g. chicken rice bowl">
+<div class="row"><div><label>Calories</label><input id="fc" type="number" min="0" placeholder="550"></div><div><label>Protein (g)</label><input id="fp" type="number" min="0" placeholder="45"></div></div>
+<button onclick="addFood()">Add to today's log</button><div id="foods"></div></div>
+<div class="card"><h2>Daily check-in</h2><label>Morning weight (lb)</label><div class="row"><input id="todayWeight" type="number" step=".1" placeholder="175.0"><button onclick="saveTodayWeight()">Save weight</button></div><p class="note">Use morning weigh-ins under similar conditions. Focus on the 7-day trend, not one day's fluctuation.</p></div>
+</section>
+<section id="weight" class="hidden"><div class="card"><h2>Weight trend</h2><div class="big" id="latest">—</div><div class="muted" id="trend">No weigh-ins saved yet.</div><div id="weights"></div></div></section>
+<section id="settings" class="hidden"><div class="card"><h2>Daily targets</h2><label>Calories</label><input id="targetCal" type="number" value="2250"><label>Protein (g)</label><input id="targetPro" type="number" value="170"><label>Goal weight (lb)</label><input id="goal" type="number" step=".1" value="171"><button onclick="saveTargets()">Save targets</button><p class="note">Starting targets: 2,250 kcal on training days, 2,050 kcal on rest days, and 170g protein. Adjust calories for the day here. Avoid a cut that reduces sprint quality or recovery.</p></div></section>
+<script>
+const today=()=>new Date().toISOString().slice(0,10);
+let data=JSON.parse(localStorage.getItem('cutTracker')||'{"foods":{},"weights":{},"cal":2250,"pro":170,"goal":171}');
+function persist(){localStorage.setItem('cutTracker',JSON.stringify(data));render()}
+function show(id,btn){document.querySelectorAll('section').forEach(x=>x.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');if(id==='weight')renderWeights()}
+function addFood(){let name=document.getElementById('food').value.trim(),c=+document.getElementById('fc').value,p=+document.getElementById('fp').value;if(!name||!Number.isFinite(c)||!Number.isFinite(p)||c<0||p<0)return alert('Enter a food name, calories and protein.');(data.foods[today()]??=[]).push({name,c,p});['food','fc','fp'].forEach(x=>document.getElementById(x).value='');persist()}
+function saveTodayWeight(){let w=+document.getElementById('todayWeight').value;if(!w)return;data.weights[today()]=w;persist();alert('Weight saved.')}
+function saveTargets(){data.cal=+document.getElementById('targetCal').value||2250;data.pro=+document.getElementById('targetPro').value||170;data.goal=+document.getElementById('goal').value||171;persist();alert('Targets saved.')}
+function render(){let a=data.foods[today()]||[],c=a.reduce((s,x)=>s+x.c,0),p=a.reduce((s,x)=>s+x.p,0);document.getElementById('cal').textContent=c.toLocaleString();document.getElementById('pro').textContent=p+'g';document.getElementById('calleft').textContent=Math.max(0,data.cal-c).toLocaleString()+' kcal left';document.getElementById('proleft').textContent=Math.max(0,data.pro-p)+'g left';document.getElementById('calbar').style.width=Math.min(100,c/data.cal*100)+'%';document.getElementById('probar').style.width=Math.min(100,p/data.pro*100)+'%';document.getElementById('foods').innerHTML=a.map(x=>`<div class="entry"><span>${esc(x.name)}<br><small>${x.c} kcal · ${x.p}g protein</small></span><b>${x.c}</b></div>`).join('');document.getElementById('targetCal').value=data.cal;document.getElementById('targetPro').value=data.pro;document.getElementById('goal').value=data.goal;renderWeights()}
+function renderWeights(){let entries=Object.entries(data.weights).sort((a,b)=>b[0].localeCompare(a[0]));document.getElementById('weights').innerHTML=entries.map(([d,w])=>`<div class="entry"><span>${d}</span><b>${w.toFixed(1)} lb</b></div>`).join('')||'<p class="muted">No weigh-ins yet.</p>';if(entries.length){document.getElementById('latest').textContent=entries[0][1].toFixed(1)+' lb';document.getElementById('trend').textContent='Goal: '+data.goal+' lb · '+entries.length+' weigh-in(s) logged.'}}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
